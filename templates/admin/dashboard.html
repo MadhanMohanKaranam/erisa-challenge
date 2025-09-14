@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard · ERISA Claims{% endblock %}
+{% block content %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+    <div class="p-4 rounded-xl bg-gradient-to-br from-white to-indigo-50 border border-gray-200 shadow-soft dark:from-gray-900 dark:to-gray-800 dark:border-gray-800">
+      <div class="text-sm text-gray-500">Total Flagged</div>
+      <div class="mt-1 text-2xl font-semibold">{{ total_flags }}</div>
+    </div>
+    <div class="p-4 rounded-xl bg-gradient-to-br from-white to-amber-50 border border-gray-200 shadow-soft dark:from-gray-900 dark:to-gray-800 dark:border-gray-800">
+      <div class="text-sm text-gray-500">Avg Underpayment</div>
+      <div class="mt-1 text-2xl font-semibold">${{ avg_underpayment }}</div>
+    </div>
+  </div>
+
+  <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 p-3 h-56 sm:h-64">
+    <div class="mb-2 font-semibold text-sm">Claims by Status</div>
+    <div class="h-full">
+      <canvas id="statusChart" class="w-full h-full"></canvas>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+    <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 p-3 h-56 sm:h-64">
+      <div class="mb-2 font-semibold text-sm">Top Insurers (by claims)</div>
+      <div class="h-full"><canvas id="insurerChart" class="w-full h-full"></canvas></div>
+    </div>
+    <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 p-3 h-56 sm:h-64">
+      <div class="mb-2 font-semibold text-sm">Underpayment Distribution</div>
+      <div class="h-full"><canvas id="underChart" class="w-full h-full"></canvas></div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script>
+    const data = JSON.parse('{{ by_status_json|escapejs }}');
+    const labels = data.map(d => d.label);
+    const values = data.map(d => d.value);
+    new Chart(document.getElementById('statusChart'), {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data: values, backgroundColor: ['#ef4444','#10b981','#94a3b8']}] },
+      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900 } }
+    });
+
+    const topIns = JSON.parse('{{ top_insurers_json|escapejs }}');
+    new Chart(document.getElementById('insurerChart'), {
+      type: 'bar',
+      data: { labels: topIns.map(i=>i['insurer__name']), datasets: [{ label: 'Claims', data: topIns.map(i=>i.n), backgroundColor: '#6366f1', borderRadius: 6 }]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+    });
+
+    const under = JSON.parse('{{ under_bins_json|escapejs }}');
+    new Chart(document.getElementById('underChart'), {
+      type: 'bar',
+      data: { labels: under.map(i=>i.label), datasets: [{ label: 'Count', data: under.map(i=>i.value), backgroundColor: '#f59e0b', borderRadius: 6 }]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+    });
+  </script>
+{% endblock %}

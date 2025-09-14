@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}API Docs{% endblock %}
+{% block content %}
+<h1>API Docs</h1>
+<p>OpenAPI schema available at <a href="/{% url 'api-schema' %}">/api-schema/</a>.</p>
+<p>Key endpoints:</p>
+<ul>
+  <li><code>/api/claims/</code> — list claims with filters</li>
+  <li><code>/api/claims/{id}/</code> — retrieve a claim</li>
+  <li><code>/api/claims/metrics/</code> — aggregated metrics</li>
+  <li><code>/api-schema/</code> — OpenAPI schema (JSON)</li>
+  <li><code>/api-docs/</code> — this page</li>
+  <li><code>/upload/</code> — CSV ingestion UI</li>
+  <li><code>/admin/</code> — admin</li>
+ </ul>
+{% endblock %}
+

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Claims · ERISA Claims{% endblock %}
+{% block head %}
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+{% endblock %}
+{% block content %}
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-xl font-semibold">Claims</h2>
+    <div class="flex gap-2">
+      <a href="/" class="px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 transition">Dashboard</a>
+      <a href="/upload/" class="px-3 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition">Upload Data</a>
+    </div>
+  </div>
+
+  <form class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4" hx-get="" hx-target="#claims-table" hx-swap="outerHTML">
+    <div class="md:col-span-2">
+      <input type="text" name="q" value="{{ q }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-2 focus:ring-2 focus:ring-indigo-500 transition" placeholder="Search claim id, patient, insurer..." />
+    </div>
+    <div>
+      <select name="status" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:ring-2 focus:ring-indigo-500 transition">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <select name="insurer" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:ring-2 focus:ring-indigo-500 transition">
+        <option value="">All Insurers</option>
+        {% for ins in insurers %}
+          <option value="{{ ins }}" {% if ins == insurer %}selected{% endif %}>{{ ins }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2">
+      {% include 'claims/partials/_table.html' %}
+    </div>
+    <div id="detail-panel" class="lg:col-span-1">
+      <div class="p-4 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 text-gray-500 text-center">Select a claim to view details.</div>
+    </div>
+  </div>
+  {% if focus %}
+  <script>
+    (function(){
+      const el = document.getElementById('claim-row-{{ focus }}');
+      if (el) { setTimeout(()=> el.scrollIntoView({behavior:'smooth', block:'center'}), 50); }
+    })();
+  </script>
+  {% endif %}
+{% endblock %}

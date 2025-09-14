@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Upload Data · ERISA Claims{% endblock %}
+{% block head %}
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+{% endblock %}
+{% block content %}
+  <div class="max-w-2xl mx-auto">
+    <div class="mb-4 space-y-2">
+      {% if messages %}
+        {% for m in messages %}
+          <div class="p-3 rounded-lg border {% if 'success' in m.tags %}border-emerald-300 text-emerald-700 bg-emerald-50{% else %}border-rose-300 text-rose-700 bg-rose-50{% endif %}">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <div class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 p-6 shadow-soft" x-data="uploadBox()">
+      <h2 class="text-lg font-semibold mb-4">Upload CSVs</h2>
+      <form method="post" enctype="multipart/form-data" @submit="start()">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Claim List -->
+          <input type="file" name="list_csv" id="id_list_csv" class="hidden" x-ref="list" accept=".csv" required>
+          <label for="id_list_csv" class="flex flex-col items-center justify-center h-40 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition" @dragover.prevent="drag=true" @dragleave.prevent="drag=false" :class="{ 'border-indigo-500 bg-indigo-50/50': drag }">
+            <span class="text-sm text-gray-500">Claim List CSV</span>
+            <span class="text-xs text-gray-400">Drop file or click to select</span>
+          </label>
+
+          <!-- Claim Detail -->
+          <input type="file" name="detail_csv" id="id_detail_csv" class="hidden" x-ref="detail" accept=".csv" required>
+          <label for="id_detail_csv" class="flex flex-col items-center justify-center h-40 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition" @dragover.prevent="drag=true" @dragleave.prevent="drag=false" :class="{ 'border-indigo-500 bg-indigo-50/50': drag }">
+            <span class="text-sm text-gray-500">Claim Detail CSV</span>
+            <span class="text-xs text-gray-400">Drop file or click to select</span>
+          </label>
+        </div>
+        <div class="mt-4">
+          <div class="text-sm text-gray-600 dark:text-gray-300 mb-1">Ingestion Mode</div>
+          <div class="flex items-center gap-4">
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="mode" value="append" {% if form.mode.value == 'append' or not form.mode.value %}checked{% endif %}>
+              <span>Append to existing data</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="radio" name="mode" value="overwrite" {% if form.mode.value == 'overwrite' %}checked{% endif %}>
+              <span>Overwrite (truncate) existing data</span>
+            </label>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button class="px-4 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition" type="submit">Upload and Ingest</button>
+        </div>
+        <div class="mt-4" x-show="uploading" x-transition>
+          <div class="w-full h-2 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
+            <div class="h-2 bg-indigo-500 animate-pulse" :style="`width: ${progress}%`"></div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="mt-4 text-center">
+      <a class="text-indigo-600 hover:underline" href="/">Back to Dashboard</a>
+    </div>
+  </div>
+
+  <script>
+    function uploadBox(){
+      return { drag:false, uploading:false, progress: 0, start(){ this.uploading = true; this.progress = 0; const t = setInterval(()=>{ this.progress += 8; if(this.progress>=100){ clearInterval(t); } }, 120); } }
+    }
+  </script>
+{% endblock %}
+

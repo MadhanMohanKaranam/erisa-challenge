@@ -1,0 +1,75 @@
+<div id="claims-table" class="overflow-x-auto">
+  <table class="min-w-full text-sm">
+    <thead>
+      <tr class="text-left text-gray-500 border-b border-gray-200 dark:border-gray-800">
+        <th class="py-2 px-3">Claim ID</th>
+        <th class="py-2 px-3">Patient</th>
+        <th class="py-2 px-3 text-right">Billed</th>
+        <th class="py-2 px-3 text-right">Paid</th>
+        <th class="py-2 px-3">Status</th>
+        <th class="py-2 px-3">Insurer</th>
+        <th class="py-2 px-3">Discharge Date</th>
+        <th class="py-2 px-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in page_obj.object_list %}
+      <tr id="claim-row-{{ c.id }}" class="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50/60 dark:hover:bg-gray-800/40" hx-trigger="flag-updated[detail.id=={{ c.id }}] from:body" hx-get="?page={{ page_obj.number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if insurer %}&insurer={{ insurer }}{% endif %}" hx-target="#claims-table" hx-swap="outerHTML">
+        <td class="py-2 px-3">
+          <a class="text-indigo-600 hover:underline" hx-get="{% url 'claim-detail-partial' c.id %}" hx-target="#detail-panel" hx-swap="innerHTML">{{ c.external_id }}</a>
+        </td>
+        <td class="py-2 px-3 font-medium">{{ c.patient_name }}</td>
+        <td class="py-2 px-3 text-right">${{ c.billed_amount }}</td>
+        <td class="py-2 px-3 text-right">${{ c.paid_amount }}</td>
+        <td class="py-2 px-3">
+          {% if c.status == 'Denied' %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">Denied</span>
+          {% elif c.status == 'Under Review' %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Under Review</span>
+          {% elif c.status == 'Paid' or c.status == 'Approved' %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">{{ c.status }}</span>
+          {% else %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{{ c.status }}</span>
+          {% endif %}
+          {% if c.flagged %}
+            <span class="ml-1 inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-amber-500 text-white">Flagged</span>
+          {% endif %}
+        </td>
+        <td class="py-2 px-3">{{ c.insurer.name }}</td>
+        <td class="py-2 px-3">{{ c.discharge_date }}</td>
+        <td class="py-2 px-3">
+          <div class="flex items-center gap-2">
+            <button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800" title="View"
+                    hx-get="{% url 'claim-detail-partial' c.id %}" hx-target="#detail-panel" hx-swap="innerHTML">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </button>
+            <button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800" title="Flag"
+                    hx-post="{% url 'claim-flag-toggle' c.id %}" hx-target="#claim-flag-{{ c.id }}" hx-swap="outerHTML">
+              <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path d="M3 3v14l5-3 5 3V3H3z"/></svg>
+            </button>
+            <span id="claim-flag-{{ c.id }}" class="hidden"></span>
+          </div>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="py-6 text-center text-gray-500">No results</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="flex items-center justify-between pt-2">
+    <div class="text-sm text-gray-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}
+        <a class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800" hx-get="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if insurer %}&insurer={{ insurer }}{% endif %}" hx-target="#claims-table" hx-swap="outerHTML">Prev</a>
+      {% else %}
+        <span class="px-3 py-1.5 rounded-lg border border-gray-100 text-gray-400">Prev</span>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800" hx-get="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if insurer %}&insurer={{ insurer }}{% endif %}" hx-target="#claims-table" hx-swap="outerHTML">Next</a>
+      {% else %}
+        <span class="px-3 py-1.5 rounded-lg border border-gray-100 text-gray-400">Next</span>
+      {% endif %}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+<div id="claim-flag-{{ claim.id }}" class="inline-flex items-center gap-2">
+  {% if claim.flagged %}
+    <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-amber-500 text-white">
+      <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 10-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"/></svg>
+      Flagged
+    </span>
+    <button hx-post="{% url 'claim-flag-toggle' claim.id %}"
+            hx-target="#claim-flag-{{ claim.id }}"
+            hx-swap="outerHTML"
+            class="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 bg-amber-50 hover:bg-amber-100">
+      Unflag
+    </button>
+  {% else %}
+    <button hx-post="{% url 'claim-flag-toggle' claim.id %}"
+            hx-target="#claim-flag-{{ claim.id }}"
+            hx-swap="outerHTML"
+            class="px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100">
+      Flag for Review
+    </button>
+  {% endif %}
+</div>
+

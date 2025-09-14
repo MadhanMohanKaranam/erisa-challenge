@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Claim {{ claim.external_id }} · ERISA Claims{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <a href="/claims/?focus={{ claim.id }}" class="inline-flex items-center gap-2 text-indigo-600 hover:underline">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      Back to Claims
+    </a>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" x-data="{ show:true }" x-transition.opacity>
+    <!-- Left: Claim card -->
+    <div class="lg:col-span-2 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 shadow-soft p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="text-lg font-semibold">Claim Details – {{ claim.external_id }}</div>
+        <div>
+          {% if claim.status == 'Denied' %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">Denied</span>
+          {% elif claim.status == 'Under Review' %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Under Review</span>
+          {% elif claim.status == 'Paid' or claim.status == 'Approved' %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">{{ claim.status }}</span>
+          {% else %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{{ claim.status }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <div><span class="text-gray-500 dark:text-gray-400">Patient:</span> <span class="font-medium">{{ claim.patient_name }}</span></div>
+          <div><span class="text-gray-500 dark:text-gray-400">Discharge Date:</span> <span class="font-medium">{{ claim.discharge_date }}</span></div>
+          <div><span class="text-gray-500 dark:text-gray-400">Insurer:</span> <span class="font-medium">{{ claim.insurer.name }}</span></div>
+        </div>
+        <div class="space-y-2">
+          <div><span class="text-gray-500 dark:text-gray-400">Billed Amount:</span> <span class="font-semibold">${{ claim.billed_amount }}</span></div>
+          <div><span class="text-gray-500 dark:text-gray-400">Paid Amount:</span> <span class="font-semibold {% if claim.status == 'Denied' %}text-rose-600{% endif %}">${{ claim.paid_amount }}</span></div>
+          {% if claim.detail and claim.detail.denial_reason %}
+            <div><span class="text-gray-500 dark:text-gray-400">Denial Reason:</span> <span class="text-rose-600">{{ claim.detail.denial_reason.text }}</span></div>
+          {% endif %}
+        </div>
+      </div>
+      {% if claim.detail %}
+      <div class="mt-4">
+        <div class="text-sm text-gray-500 dark:text-gray-400">CPT Codes</div>
+        <div class="mt-1">
+          {% for c in claim.detail.cpt_codes.all %}
+            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-medium mr-1 mt-1">{{ c.code }}</span>
+          {% empty %}
+            <span class="text-gray-400">None</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: Notes & Quick Actions -->
+    <div class="space-y-4">
+      <div class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 p-4 shadow-soft">
+        <div class="font-semibold mb-2">Notes & Annotations</div>
+        <form x-ref="noteForm" hx-post="{% url 'claim-note-create' claim.id %}" hx-target="#notes-list" hx-swap="beforeend" class="space-y-2" hx-on:htmx:after-request="if (event.detail.successful) { $refs.noteForm.reset(); }">
+          {% csrf_token %}
+          <textarea name="text" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2" rows="2" required placeholder="Add a note..."></textarea>
+          <button class="px-3 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600" type="submit">Save Note</button>
+        </form>
+        <div id="notes-list" class="space-y-2 mt-3">
+          {% for n in notes %}
+            {% include 'claims/partials/_note_card.html' with note=n claim=claim %}
+          {% empty %}
+            <div class="text-gray-400">No notes yet</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 p-4 shadow-soft">
+        <div class="font-semibold mb-2">Quick Actions</div>
+        <div class="flex flex-wrap gap-2" id="claim-flag-{{ claim.id }}">
+          {% include 'claims/partials/_flag_control.html' with claim=claim %}
+          <a href="#" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">Generate Report</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
